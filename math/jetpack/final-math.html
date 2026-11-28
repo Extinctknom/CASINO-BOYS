@@ -1,0 +1,220 @@
+<title>Jetpack Runner Math</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical spec someone checks numbers against
+   IDEA a flight log: every strip of a run, its risk and what it pays
+   PICTURE the payout curve climbing over 60 strips, perfect-player survival beneath it, both driven by the two settings
+   COLOUR ice ground, ink, hot pink for payout, deep teal for survival
+   TYPE Space Grotesk + Inter
+   LAYOUT title + verdict top, controls left of the two stacked charts; phone: title, charts, controls */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f8);--soft:light-dark(#3d5a66,#9fbcc7);--pink:#ff2e7e;--teal:light-dark(#0b6b7a,#5fd0dd);--panel:light-dark(#ffffff,#0c2f3d);--rule:light-dark(#b8d6e0,#1f4a5a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(32px,4.4vw,52px);font-weight:700;max-width:18ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px;max-width:30ch}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;color:var(--soft);margin-top:12px}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px;margin-top:22px}
+.verdict div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.verdict b{display:block;font-family:"Space Grotesk";font-size:22px}
+.verdict span{color:var(--soft);font-size:14px}
+.main{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;margin-top:28px}
+.ctl{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px;align-self:start}
+.ctl label{display:block;font-weight:600;margin-top:12px}
+.ctl label:first-child{margin-top:0}
+.ctl output{float:right;font-variant-numeric:tabular-nums;color:var(--pink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--pink);height:32px}
+.ctl .note{font-size:14px;color:var(--soft);margin-top:10px}
+.ctl button{margin-top:12px;font:600 15px Inter;padding:10px 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.charts{display:grid;gap:14px}
+.fig{position:relative;background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+.fig.a{min-height:300px}.fig.b{min-height:200px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .big{font:600 14px Inter;fill:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.eq{background:var(--panel);border-left:4px solid var(--pink);border-radius:0 10px 10px 0;padding:12px 16px;margin:10px 0 14px;font:600 18px "Space Grotesk";overflow-x:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--soft)}
+td{font-variant-numeric:tabular-nums}
+.ok{color:var(--teal);font-weight:600}.warn{color:var(--pink);font-weight:600}
+td.wrapc{white-space:normal;text-align:left}
+ol,ul{padding-left:20px;margin:0}li{margin-bottom:8px;max-width:68ch}
+.alt{background:color-mix(in srgb,var(--panel) 55%,var(--bg))}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.ctl{order:2}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Jetpack runner: 0% house edge at perfect play</h1>
+  <p class="lede">Every strip of a run has a published chance of being impossible, and the payout for cashing out is set exactly from those chances. A perfect player breaks even on average; the house earns only from player mistakes.</p>
+  <div class="verdict">
+    <div><b class="ok">Proven</b><span>0% edge for any cash-out strategy</span></div>
+    <div><b class="ok">Proven</b><span>No forced losses: one random generator</span></div>
+    <div><b class="ok">0 walls</b><span>in every strip tested</span></div>
+    <div><b class="ok">86%</b><span>of cap deaths are 1–2 cell near misses</span></div>
+  </div>
+
+  <div class="main">
+    <div class="ctl">
+      <label for="step">Risk added per strip <output id="stepO"></output></label>
+      <input id="step" type="range" min="0.1" max="1" step="0.05" value="0.3">
+      <label for="cap">Maximum risk per strip <output id="capO"></output></label>
+      <input id="cap" type="range" min="2" max="15" step="0.5" value="8">
+      <label for="sec">Seconds per strip <output id="secO"></output></label>
+      <input id="sec" type="range" min="2" max="6" step="0.5" value="3">
+      <p class="note">Any settings keep the edge at exactly 0% for perfect play. They only change how fast payouts grow and how long runs last.</p>
+      <button id="reset" type="button">Reset to final design</button>
+    </div>
+    <div class="charts">
+      <div class="fig a" id="figM" aria-label="Payout multiplier by strip"></div>
+      <div class="fig b" id="figS" aria-label="Perfect player survival by strip"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>The one equation</h2>
+    <p>Strip <i>k</i> is impossible with chance <i>q(k)</i>. The payout for cashing out after strip <i>k</i> is</p>
+    <div class="eq">M(k) = 1 / [(1 − q(1)) × (1 − q(2)) × … × (1 − q(k))]</div>
+    <p>A perfect player survives to strip <i>k</i> with chance (1 − q(1))…(1 − q(k)) = 1 / M(k). Expected return = (1 / M(k)) × M(k) = <b>1.00</b>, exactly break-even, at every strip.</p>
+    <p>Final design: <b>q(k) = min(0.3% × k, 8%)</b>, 3-second strips, constant visible difficulty.</p>
+  </div>
+  <div>
+    <h2>Payout table</h2>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The proofs</h2>
+  <div class="two">
+    <div>
+      <h3>1. Zero edge for every strategy</h3>
+      <p>Let X<sub>k</sub> = M(k) if alive after strip k, else 0. Given everything seen so far, E[X<sub>k</sub>] = M(k)(1 − q(k)) = M(k−1) = X<sub>k−1</sub>. X is a martingale, so by optional stopping any cash-out rule — fixed, adaptive or random — has expected payout X<sub>0</sub> = 1.</p>
+      <h3>2. The house earns only from mistakes</h3>
+      <p>A player who clears survivable strips with chance <i>s</i> gets back s<sup>k</sup> at strip k. With s = 1 the edge is 0; every cent of house revenue comes from skill errors.</p>
+    </div>
+    <div>
+      <h3>3. No forced losses</h3>
+      <p>Each strip is drawn from one level generator. The seed rolls q(k), then an ordinary impossible or fair layout is drawn from that same generator. Impossible layouts are never selected for how they look, so they are exactly the generator's own impossible layouts.</p>
+      <h3>4. Hand-picking would be caught</h3>
+      <p>Choosing impossible layouts from any other distribution Q shifts the levels by q × TV(Q, natural) > 0, which anyone checking revealed seeds can measure. The design forbids it.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div>
+    <h2>Verified in an exact physics model</h2>
+    <p>Momentum jetpack, gates, bars, diagonals, spinners, beams, homing rockets and volleys. An exact solver checks every reachable height and speed.</p>
+    <div class="scroll"><table>
+      <tr><th>Check</th><th>Result</th></tr>
+      <tr><td>Fully blocked frames</td><td class="ok">none</td></tr>
+      <tr><td>Perfect-player return, strips 1–30</td><td class="ok">100.0–100.1%</td></tr>
+      <tr><td>Perfect-player return, strip 50</td><td class="ok">101.9% (within noise)</td></tr>
+      <tr><td>Fair strips (no pixel-perfect play, no hidden dead ends)</td><td>88.7%</td></tr>
+      <tr><td>Borderline strips, never shown</td><td>8.2%</td></tr>
+      <tr><td>Naturally impossible strips</td><td>3.2%</td></tr>
+      <tr><td>Solver errors vs brute force</td><td class="ok">0 of 1,356</td></tr>
+    </table></div>
+  </div>
+  <div>
+    <h2>How cap deaths look</h2>
+    <div class="scroll"><table>
+      <tr><th>Hazards too big by</th><th>Share</th></tr>
+      <tr><td>1 cell (of 48)</td><td>58.4%</td></tr>
+      <tr><td>2 cells</td><td>27.5%</td></tr>
+      <tr><td>3–4 cells</td><td>13.5%</td></tr>
+      <tr><td>5+ cells</td><td>0.6%</td></tr>
+    </table></div>
+    <p style="margin-top:12px">97% happen at a gate whose opening drifted just out of reach. Impossible strips carry more gates (3.5 vs 2.3) and tight gates (2.2 vs 1.1): they look like the hardest strips in the game.</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Return by skill</h2>
+    <p>s = chance of clearing a survivable strip.</p>
+    <div class="scroll"><table id="skill"></table></div>
+  </div>
+  <div>
+    <h2>Against a Jetpack Joyride fan remake</h2>
+    <p>Its generator produced <b>0 impossible strips in 36,000</b>: that style is pure skill. Its zappers are single bars and its jetpack climbs 2.6× faster, so cap deaths cannot arise naturally. Our generator keeps the same kinds of obstacles but is tighter, so about 3% of strips are naturally impossible and cap deaths look like the rest of the game.</p>
+    <h3 style="margin-top:16px">Rules the real game must keep</h3>
+    <ol>
+      <li>q(k) and M(k) fixed and published; never tied to balance, streak or bet.</li>
+      <li>Seed hash before each run, seed revealed after.</li>
+      <li>Impossible layouts never selected for their look.</li>
+      <li>No input lag or hitbox tampering.</li>
+      <li>Re-measure on the final build; confirm humans can reach perfect play; legal review per market.</li>
+    </ol>
+  </div>
+</div></section>
+
+<footer class="band alt"><div class="wrap">Model results from <code>math/jetpack/model_full.py</code> and <code>fan_profile.py</code>; proofs in <code>PROOF.md</code> and <code>DEFINITIVE.md</code>. Payout chart and tables recalculate live from the settings above.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K=60, DEF={step:0.3,cap:8,sec:3};
+function curve(step,cap){const q=[0],M=[1];for(let k=1;k<=K;k++){q[k]=Math.min(step*k,cap)/100;M[k]=M[k-1]/(1-q[k]);}return{q,M};}
+function fmtX(m){return m<10?m.toFixed(m<1.1?3:2)+'×':m<1000?m.toFixed(1)+'×':Math.round(m).toLocaleString()+'×';}
+function fmtT(s){return s<60?Math.round(s)+' s':Math.floor(s/60)+' min '+String(Math.round(s%60)).padStart(2,'0')+' s';}
+function niceLog(max){const t=[1,2,5,10,20,50,100,200,500,1000,2000,5000,1e4,1e5,1e6];return t.filter(v=>v<=max*1.01);}
+let C=curve(DEF.step,DEF.cap), SEC=DEF.sec;
+function chart(el,kind){
+  const W=el.clientWidth,H=el.clientHeight,ml=54,mr=74,mt=34,mb=34,w=W-ml-mr,h=H-mt-mb;
+  const x=k=>ml+(k/K)*w;let s='',path='';
+  const ticks=W<520?[0,20,40,60]:[0,10,20,30,40,50,60];
+  if(kind==='M'){
+    const mx=C.M[K],ly=v=>mt+h-(Math.log(v)/Math.log(Math.max(mx,2)))*h;
+    niceLog(mx).forEach(v=>{s+=`<line x1="${ml}" x2="${ml+w}" y1="${ly(v)}" y2="${ly(v)}" stroke="var(--rule)"/><text x="${ml-8}" y="${ly(v)+4}" text-anchor="end">${v}×</text>`});
+    for(let k=0;k<=K;k++)path+=(k?'L':'M')+x(k)+','+ly(C.M[k]);
+    s+=`<path d="${path}" fill="none" stroke="var(--pink)" stroke-width="3"/>`;
+    [20,40].forEach(k=>{s+=`<circle cx="${x(k)}" cy="${ly(C.M[k])}" r="4" fill="var(--pink)"/><text x="${x(k)-6}" y="${ly(C.M[k])-10}" text-anchor="end" class="big">${fmtX(C.M[k])}</text>`});
+    s+=`<text x="${x(K)+6}" y="${ly(C.M[K])+4}" class="big">${fmtX(C.M[K])}</text>`;
+    s+=`<text x="${ml}" y="20" class="big">Payout multiplier (log scale)</text>`;
+  }else{
+    const sy=v=>mt+h-v*h;
+    [0,.25,.5,.75,1].forEach(v=>{s+=`<line x1="${ml}" x2="${ml+w}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--rule)"/><text x="${ml-8}" y="${sy(v)+4}" text-anchor="end">${v*100}%</text>`});
+    for(let k=0;k<=K;k++)path+=(k?'L':'M')+x(k)+','+sy(1/C.M[k]);
+    s+=`<path d="${path}L${x(K)},${sy(0)}L${x(0)},${sy(0)}Z" fill="var(--teal)" opacity=".25"/><path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>`;
+    const half=C.M.findIndex(m=>m>=2);
+    if(half>0)s+=`<line x1="${x(half)}" x2="${x(half)}" y1="${sy(0)}" y2="${sy(.5)}" stroke="var(--teal)" stroke-dasharray="3 3"/><text x="${x(half)+6}" y="${sy(.5)-8}" class="big">half of perfect runs end by strip ${half} (${fmtT(half*SEC)})</text>`;
+    s+=`<text x="${ml}" y="20" class="big">Perfect player still alive</text>`;
+  }
+  ticks.forEach(k=>{s+=`<text x="${x(k)}" y="${H-12}" text-anchor="middle">${k}</text>`});
+  s+=`<text x="${ml+w}" y="${H-12}" text-anchor="end" dx="${mr-4}">strip</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+function tables(){
+  const rows=[1,2,5,10,15,20,25,30,40,50,60];
+  $('tbl').innerHTML='<tr><th>Strip</th><th>Time</th><th>Risk</th><th>Alive</th><th>Payout</th></tr>'+rows.map(k=>`<tr><td>${k}</td><td>${fmtT(k*SEC)}</td><td>${(C.q[k]*100).toFixed(1)}%</td><td>${(100/C.M[k]).toFixed(1)}%</td><td>${fmtX(C.M[k])}</td></tr>`).join('');
+  const ks=[5,10,20,30];
+  $('skill').innerHTML='<tr><th>Skill s</th>'+ks.map(k=>`<th>strip ${k}</th>`).join('')+'</tr>'+[1,.999,.995,.99,.97,.95].map(s=>`<tr><td>${s===1?'1 (perfect)':s}</td>`+ks.map(k=>`<td>${(100*s**k).toFixed(1)}%</td>`).join('')+'</tr>').join('');
+}
+function update(){
+  const st=+$('step').value,cp=+$('cap').value;SEC=+$('sec').value;
+  $('stepO').textContent=st.toFixed(2)+'%';$('capO').textContent=cp+'%';$('secO').textContent=SEC+' s';
+  C=curve(st,cp);draw();tables();
+}
+function draw(){chart($('figM'),'M');chart($('figS'),'S');}
+['step','cap','sec'].forEach(id=>$(id).addEventListener('input',update));
+$('reset').addEventListener('click',()=>{$('step').value=DEF.step;$('cap').value=DEF.cap;$('sec').value=DEF.sec;update();});
+const ro=new ResizeObserver(draw);ro.observe($('figM'));ro.observe($('figS'));
+update();
+}
+</script>
