@@ -130,3 +130,25 @@ B is within sampling noise of the natural generator, so it is indistinguishable.
 3. **The solver must model human-achievable play.** The toy solver is frame-perfect. In the real game, "possible" needs a reaction-time and precision margin, otherwise "0% at optimal play" only holds on paper.
 4. **No input or hitbox manipulation.** Every outcome comes from the published generator, the physics and the player's real inputs.
 5. **Legal review.** Real-money skill/chance hybrids are regulated differently by jurisdiction.
+
+## 10. Chosen design: constant visible difficulty, rising hazard (`sim_rising.py`)
+
+- Every section is generated at the **same difficulty θ**: same obstacle density, gap sizes and look from start to finish.
+- The impossible-section chance rises with distance: **q(k) = min(0.3% · k, 8%)**, with 250 m per section.
+- Payout: **M(k) = ∏_{j≤k} 1/(1 − q(j))**. T1 still applies, since it only needs q and M to match, so the edge is exactly 0% at optimal play.
+- Section k: roll the hazard with q(k), then draw an ordinary layout from the constant-θ generator conditioned on impossible or possible. Impossible layouts are never hand-picked.
+
+| Distance | q(k) | Perfect player still alive | Payout |
+|---|---|---|---|
+| 250 m | 0.3% | 99.7% | 1.00× |
+| 1 km | 1.2% | 97.0% | 1.03× |
+| 2 km | 2.4% | 89.7% | 1.12× |
+| 3 km | 3.6% | 78.9% | 1.27× |
+| 5 km | 6.0% | 52.6% | 1.90× |
+| 7.5 km | 8.0% | 24.3% | 4.12× |
+| 10 km | 8.0% | 10.6% | 9.48× |
+| 12.5 km | 8.0% | 4.6% | 21.83× |
+
+**Simulation:** perfect-player RTP is 1.0001 / 0.9999 / 1.0002 / 0.9997 / 0.9974 / 0.9991 at 250 m / 1 / 3 / 5 / 7.5 / 12.5 km, and 1.0002 for random cash-out, all within noise of 1. Imperfect players match s^k to within 0.004.
+
+**Same look early and late:** impossible layouts at 250 m vs 12.5 km have TV distance 0.0025 against a noise floor of 0.0041, so they are identical. Possible layouts likewise. What changes with distance is only *how often* an impossible section appears, and that rate is published in q(k).
