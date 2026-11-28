@@ -100,3 +100,23 @@ Even the "expert" bot (zero delay, zero errors) cleared only 87% of fair section
 3. Impossible layouts are drawn from the generator's own impossible set, never selected for how they look.
 4. No input lag, hitbox changes or other tampering. Outcomes come only from the generator, physics and the player's real inputs.
 5. Legal review for real-money skill/chance games in each target jurisdiction.
+
+---
+
+## 7. Update: full obstacle set (`model_full.py`)
+
+This model adds the standard jetpack-runner hazard types as **original designs**: gates with openings, solid bars, diagonal barriers, spinning barriers, screen-wide beams with a warning, **homing rockets** (they lock onto your height after a warning and hit 6 frames later), and rocket volleys at pre-warned heights. Timing is 16 frames per second with **3-second strips**. The solver is exact. It also tracks the rocket lock height while a rocket is in flight.
+
+**Solver cross-check:** in 1,356 strips that a random-input player survived, the solver called **0** of them impossible.
+
+| Check | Result | Verdict |
+|---|---|---|
+| Fully blocked frames (walls) | **None** | ✅ |
+| Raw strips | 3.15% impossible, 88.67% fair, 8.18% borderline (never shown) | — |
+| Obstacles per strip (avg) | gate 2.34, bar 0.72, diagonal 0.59, spinner 0.59, beam 0.67, rocket 0.58, volley 0.44 | — |
+| **Near misses** | 1 cell **58.4%**, 2 cells **27.5%**, 3–4 cells 13.5%, 5+ cells **0.6%** | ✅ 86% within 2 cells, 99.4% within 4 |
+| 0% edge | RTP 1.0002 / 1.0001 / 1.0001 / 1.0012 / 1.0011 / 1.0185 at strips 1 / 4 / 12 / 20 / 30 / 50, all within 2 standard errors of 1 | ✅ |
+
+**What causes impossible strips:** at the moment of death, a gate was on screen 97% of the time. Bars, diagonals and spinners each appeared about 1% of the time, and beams and rockets 0%. In this tuning, beams and rockets are **skill-only obstacles**: a perfect player can always dodge them, so they kill only through mistakes. Impossible strips are dominated by gate sequences that drift slightly too far for the jetpack's momentum.
+
+**Look, fair vs impossible:** impossible strips have more gates (3.51 vs 2.31) and more tight gates (2.21 vs 1.12), and slightly fewer of the other obstacles. They look like the gate-heaviest strips in the game.
