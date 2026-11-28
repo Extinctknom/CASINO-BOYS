@@ -120,3 +120,25 @@ This model adds the standard jetpack-runner hazard types as **original designs**
 **What causes impossible strips:** at the moment of death, a gate was on screen 97% of the time. Bars, diagonals and spinners each appeared about 1% of the time, and beams and rockets 0%. In this tuning, beams and rockets are **skill-only obstacles**: a perfect player can always dodge them, so they kill only through mistakes. Impossible strips are dominated by gate sequences that drift slightly too far for the jetpack's momentum.
 
 **Look, fair vs impossible:** impossible strips have more gates (3.51 vs 2.31) and more tight gates (2.21 vs 1.12), and slightly fewer of the other obstacles. They look like the gate-heaviest strips in the game.
+
+---
+
+## 8. Comparison with a fan remake of the original game (`fan_profile.py`)
+
+**Source:** gameplay parameters (speeds, sizes, spawn odds, timings) from the most-starred open-source fan remake, KingDubDub/Jetpack-Joyride-CE (pre-rewrite version c35748b). Only numbers were used, no code or art. It is a **fan approximation** of Jetpack Joyride, not the original. Missiles are modelled with the solver's lock approximation.
+
+| | Fan remake | Our model |
+|---|---|---|
+| Jetpack top vertical speed | **1.73** play-heights/s | 0.67 play-heights/s |
+| Jetpack acceleration | 3.5 play-heights/s² | 5.3 play-heights/s² |
+| Main obstacle | Single zapper bar covering ~25–40% of the column | Wall with an opening, blocking 75–88% of the column |
+| Obstacles per 3 s | 2.6 (start speed) → 3.8 (mid) → 4.9 (top speed) | ~5.5, constant |
+| **Naturally impossible strips** | **0 of 36,000** at all three speeds | ~3% |
+| Fair strips (no pixel-perfect play, no hidden dead ends) | 100% (start), 98.7% (mid), **76.3% (top speed)** | 88.7% |
+
+### What this means
+
+1. **A Jetpack Joyride-style generator never produces impossible strips naturally.** In 36,000 strips at start, mid and top speed: zero. That game really is 100% skill. Its difficulty comes from speed and precision (at top speed a quarter of strips need near-pixel-perfect play), never from impossibility.
+2. **So the 0% cap cannot be "natural" with Jetpack Joyride-style obstacles.** Construction B can only draw impossible strips the generator actually produces. With a natural rate of about 0, every impossible strip would be an extreme layout the normal game essentially never shows. Players would see strips that look unlike the rest of the game, and anyone checking the revealed seeds could measure the difference (TV ≈ q).
+3. **That is why our design is harsher per obstacle.** Walls with openings plus a slower vertical speed make impossible layouts occur naturally (~3%) within the normal look of the game. That is what keeps cap deaths natural (Theorem 3) and makes 86% of them 1–2-cell near misses.
+4. **Design target:** the generator's natural impossible rate should sit in the same range as the q(k) curve (0.3–8%). A generator that looks like Jetpack Joyride but is about 2–3× tighter (narrower openings, slower climb, denser groups) can do this. A generator identical to Jetpack Joyride cannot.
